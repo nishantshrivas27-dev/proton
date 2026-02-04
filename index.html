@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Professional CV Builder with Symbols</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #2c3e50; --bg: #f1f2f6; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Left Panel */
+        .editor { width: 45%; background: white; padding: 25px; overflow-y: auto; box-shadow: 5px 0 15px rgba(0,0,0,0.1); }
+        .editor h2 { border-bottom: 2px solid var(--primary); color: var(--primary); padding-bottom: 5px; margin-top: 20px; font-size: 16px; text-transform: uppercase; }
+        
+        .input-group { margin-bottom: 10px; }
+        input, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 13px; }
+        
+        /* Table Input Styling */
+        .edu-row { display: grid; grid-template-columns: 2fr 2fr 2fr 1fr 1fr 40px; gap: 5px; margin-bottom: 8px; }
+        .list-row { display: flex; gap: 5px; margin-bottom: 5px; }
+        
+        .add-btn { background: #3498db; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; font-size: 12px; margin-top: 5px; transition: 0.3s; }
+        .remove-btn { background: #e74c3c; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        .add-btn:hover { background: #2980b9; }
+
+        /* Right Panel */
+        .preview-pane { width: 55%; padding: 30px; overflow-y: auto; background: #95a5a6; display: flex; justify-content: center; }
+        .cv-paper { width: 210mm; background: white; padding: 45px; box-shadow: 0 0 20px rgba(0,0,0,0.3); min-height: 297mm; color: #000; }
+        
+        .cv-header { border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 15px; }
+        .cv-name { font-size: 28px; font-weight: bold; text-transform: uppercase; float: left; width: 60%; }
+        .cv-contact { float: right; text-align: right; font-size: 12px; width: 40%; line-height: 1.6; }
+        .cv-contact i { margin-left: 8px; color: #444; width: 15px; text-align: center; }
+        
+        .section-h { background: #f2f2f2; font-weight: bold; padding: 6px 10px; margin: 18px 0 10px; text-transform: uppercase; font-size: 14px; border-left: 6px solid #2c3e50; }
+        .clearfix { clear: both; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 5px; }
+        th, td { border: 1px solid #777; padding: 8px; text-align: left; }
+        th { background: #f9f9f9; }
+
+        .download-btn { position: fixed; bottom: 25px; left: 25px; width: 40%; padding: 15px; background: #27ae60; color: white; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.3); z-index: 1000; }
+    </style>
+</head>
+<body>
+
+<div class="editor">
+    <h1>CV Builder Pro v2</h1>
+
+    <h2>1. Basic Info & Objective</h2>
+    <input type="text" id="name" placeholder="FULL NAME" oninput="update()">
+    <input type="text" id="email" placeholder="Email Address" oninput="update()">
+    <input type="text" id="phone" placeholder="Phone Number" oninput="update()">
+    <input type="text" id="address" placeholder="Location (City, State)" oninput="update()">
+    <textarea id="objective" rows="3" placeholder="Career Objective (3-4 lines)" oninput="update()"></textarea>
+
+    <h2>2. Education Qualification</h2>
+    <div id="edu-container">
+        <div class="edu-row">
+            <input placeholder="Degree" class="e-deg">
+            <input placeholder="College" class="e-col">
+            <input placeholder="University" class="e-uni">
+            <input placeholder="Year" class="e-yr">
+            <input placeholder="%" class="e-per">
+            <button class="remove-btn" onclick="this.parentElement.remove(); update();">X</button>
+        </div>
+    </div>
+    <button class="add-btn" onclick="addEdu()">+ Add More Education</button>
+
+    <h2>3. Professional Training</h2>
+    <textarea id="training" rows="2" placeholder="Industrial Training / Certifications" oninput="update()"></textarea>
+
+    <h2>4. Technical Skills</h2>
+    <div id="skill-container"></div>
+    <button class="add-btn" onclick="addList('skill-container', 'Skill (e.g. PLC Programming)')">+ Add Skill</button>
+
+    <h2>5. Software Proficiency</h2>
+    <div id="soft-container"></div>
+    <button class="add-btn" onclick="addList('soft-container', 'Software (e.g. TIA Portal)')">+ Add Software</button>
+
+    <h2>6. Experience (Optional)</h2>
+    <textarea id="experience" rows="3" placeholder="Company Name | Role | Duration" oninput="update()"></textarea>
+
+    <h2>7. Projects</h2>
+    <input type="text" id="p_title" placeholder="Project Title" oninput="update()">
+    <textarea id="p_desc" placeholder="Details & Technologies used" oninput="update()"></textarea>
+
+    <h2>8. Languages</h2>
+    <input id="langs" placeholder="Hindi, English, etc." oninput="update()">
+
+    <div style="height: 120px;"></div>
+</div>
+
+<button class="download-btn" onclick="generatePDF()">DOWNLOAD PROFESSIONAL CV</button>
+
+<div class="preview-pane">
+    <div class="cv-paper" id="cv-content">
+        <div class="cv-header">
+            <div class="cv-name" id="p_name">YOUR NAME</div>
+            <div class="cv-contact">
+                <span id="p_email"></span> <i class="fas fa-envelope"></i><br>
+                <span id="p_phone"></span> <i class="fas fa-phone"></i><br>
+                <span id="p_address"></span> <i class="fas fa-location-dot"></i>
+            </div>
+            <div class="clearfix"></div>
+        </div>
+
+        <div class="section-h">Career Objective</div>
+        <div id="o_obj" style="font-size:13px; text-align: justify;"></div>
+        
+        <div class="section-h">Educational Qualification</div>
+        <table id="preview-edu-table">
+            <thead>
+                <tr><th>Degree</th><th>College/School</th><th>Board/University</th><th>Year</th><th>%</th></tr>
+            </thead>
+            <tbody id="o_edu_body"></tbody>
+        </table>
+
+        <div class="section-h">Professional Training</div>
+        <div id="o_train" style="font-size:13px"></div>
+
+        <div class="section-h">Technical Skills</div>
+        <ul id="o_skills" style="font-size:13px; margin:0; padding-left:20px;"></ul>
+
+        <div class="section-h">Software Proficiency</div>
+        <ul id="o_soft" style="font-size:13px; margin:0; padding-left:20px;"></ul>
+
+        <div id="exp-area">
+            <div class="section-h">Professional Experience</div>
+            <div id="o_exp" style="font-size:13px"></div>
+        </div>
+
+        <div class="section-h">Academic Projects</div>
+        <div style="font-size:13px"><b id="o_p_title"></b><br><span id="o_p_desc"></span></div>
+
+        <div class="section-h">Languages Known</div>
+        <div id="o_langs" style="font-size:13px"></div>
+    </div>
+</div>
+
+<script>
+    function addEdu() {
+        const div = document.createElement('div');
+        div.className = 'edu-row';
+        div.innerHTML = `<input placeholder="Degree" class="e-deg">
+                         <input placeholder="College" class="e-col">
+                         <input placeholder="University" class="e-uni">
+                         <input placeholder="Year" class="e-yr">
+                         <input placeholder="%" class="e-per">
+                         <button class="remove-btn" onclick="this.parentElement.remove(); update();">X</button>`;
+        document.getElementById('edu-container').appendChild(div);
+        bindEvents();
+    }
+
+    function addList(containerId, placeholder) {
+        const div = document.createElement('div');
+        div.className = 'list-row';
+        div.innerHTML = `<input placeholder="${placeholder}" class="l-item">
+                         <button class="remove-btn" onclick="this.parentElement.remove(); update();">X</button>`;
+        document.getElementById(containerId).appendChild(div);
+        bindEvents();
+    }
+
+    function bindEvents() {
+        document.querySelectorAll('input, textarea').forEach(el => {
+            el.removeEventListener('input', update);
+            el.addEventListener('input', update);
+        });
+    }
+
+    function update() {
+        // Basic Info
+        document.getElementById('p_name').innerText = document.getElementById('name').value.toUpperCase() || "NAME";
+        document.getElementById('p_email').innerText = document.getElementById('email').value;
+        document.getElementById('p_phone').innerText = document.getElementById('phone').value;
+        document.getElementById('p_address').innerText = document.getElementById('address').value;
+        document.getElementById('o_obj').innerText = document.getElementById('objective').value;
+
+        // Education Table Preview
+        const eduBody = document.getElementById('o_edu_body');
+        eduBody.innerHTML = "";
+        document.querySelectorAll('.edu-row').forEach(row => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${row.querySelector('.e-deg').value}</td>
+                            <td>${row.querySelector('.e-col').value}</td>
+                            <td>${row.querySelector('.e-uni').value}</td>
+                            <td>${row.querySelector('.e-yr').value}</td>
+                            <td>${row.querySelector('.e-per').value}</td>`;
+            eduBody.appendChild(tr);
+        });
+
+        // Other Sections
+        document.getElementById('o_train').innerText = document.getElementById('training').value;
+        document.getElementById('o_p_title').innerText = document.getElementById('p_title').value;
+        document.getElementById('o_p_desc').innerText = document.getElementById('p_desc').value;
+        document.getElementById('o_langs').innerText = document.getElementById('langs').value;
+
+        // Lists
+        renderBullets('skill-container', 'o_skills');
+        renderBullets('soft-container', 'o_soft');
+
+        // Experience Visibility
+        const exp = document.getElementById('experience').value;
+        document.getElementById('exp-area').style.display = exp.trim() ? 'block' : 'none';
+        document.getElementById('o_exp').innerText = exp;
+    }
+
+    function renderBullets(sourceId, targetId) {
+        const target = document.getElementById(targetId);
+        target.innerHTML = "";
+        document.getElementById(sourceId).querySelectorAll('.l-item').forEach(input => {
+            if(input.value.trim()) {
+                const li = document.createElement('li');
+                li.innerText = input.value;
+                target.appendChild(li);
+            }
+        });
+    }
+
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const name = document.getElementById('name').value.toUpperCase() || "RESUME";
+
+        // Header
+        doc.setFontSize(24); doc.setFont("helvetica", "bold");
+        doc.text(name, 15, 20);
+        
+        doc.setFontSize(10); doc.setFont("helvetica", "normal");
+        const email = document.getElementById('email').value;
+        const phone = document.getElementById('phone').value;
+        const addr = document.getElementById('address').value;
+        
+        doc.text(email + " | Email", 195, 14, {align:"right"});
+        doc.text(phone + " | Phone", 195, 19, {align:"right"});
+        doc.text(addr + " | Location", 195, 24, {align:"right"});
+        doc.line(15, 27, 195, 27);
+
+        let y = 35;
+        const checkPage = (h) => { if(y + h > 280) { doc.addPage(); y = 20; } };
+
+        const addSect = (title, content, isList = false, isTable = false) => {
+            checkPage(20);
+            doc.setFont("helvetica", "bold"); doc.setFillColor(240);
+            doc.rect(15, y-5, 180, 8, 'F');
+            doc.text(title, 17, y);
+            y += 10;
+            doc.setFont("helvetica", "normal");
+            
+            if(isTable) {
+                doc.autoTable({
+                    startY: y-5,
+                    head: [['Degree', 'College/School', 'Board/University', 'Year', '%']],
+                    body: Array.from(document.querySelectorAll('.edu-row')).map(r => [
+                        r.querySelector('.e-deg').value, r.querySelector('.e-col').value,
+                        r.querySelector('.e-uni').value, r.querySelector('.e-yr').value, r.querySelector('.e-per').value
+                    ]),
+                    theme: 'grid', styles: { fontSize: 9 }, headStyles: { fillColor: [44, 62, 80] }
+                });
+                y = doc.lastAutoTable.finalY + 10;
+            } else if(isList) {
+                content.forEach(txt => { doc.text("• " + txt, 20, y); y += 7; });
+                y += 3;
+            } else {
+                const lines = doc.splitTextToSize(content || "N/A", 175);
+                doc.text(lines, 15, y);
+                y += (lines.length * 7) + 5;
+            }
+        };
+
+        addSect("CAREER OBJECTIVE", document.getElementById('objective').value);
+        addSect("EDUCATIONAL QUALIFICATION", null, false, true);
+        addSect("PROFESSIONAL TRAINING", document.getElementById('training').value);
+        
+        const sk = Array.from(document.querySelectorAll('#skill-container .l-item')).map(i => i.value).filter(v => v);
+        addSect("TECHNICAL SKILLS", sk, true);
+        
+        const sf = Array.from(document.querySelectorAll('#soft-container .l-item')).map(i => i.value).filter(v => v);
+        addSect("SOFTWARE PROFICIENCY", sf, true);
+
+        if(document.getElementById('experience').value.trim())
+            addSect("PROFESSIONAL EXPERIENCE", document.getElementById('experience').value);
+
+        addSect("ACADEMIC PROJECTS", document.getElementById('p_title').value + "\n" + document.getElementById('p_desc').value);
+        addSect("LANGUAGES KNOWN", document.getElementById('langs').value);
+
+        doc.save(name + "_CV.pdf");
+    }
+    
+    bindEvents();
+    update();
+</script>
+
+</body>
+</html>
